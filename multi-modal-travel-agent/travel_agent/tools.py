@@ -78,16 +78,21 @@ def fetch_weather(city: str, days: int = 7) -> list[dict]:
     for index, day in enumerate(daily["time"]):
         max_temp = daily["temperature_2m_max"][index]
         min_temp = daily["temperature_2m_min"][index]
+        if max_temp is None or min_temp is None:
+            continue
         code = daily["weather_code"][index]
+        humidity = daily["relative_humidity_2m_mean"][index]
         forecast.append(
             {
                 "date": day,
                 "temperature_c": round((max_temp + min_temp) / 2, 1),
-                "condition": WEATHER_CODES.get(code, f"Weather code {code}"),
-                "humidity": int(daily["relative_humidity_2m_mean"][index]),
+                "condition": "Unavailable" if code is None else WEATHER_CODES.get(code, f"Weather code {code}"),
+                "humidity": int(humidity) if humidity is not None else None,
                 "precipitation_probability": daily["precipitation_probability_max"][index],
             }
         )
+    if not forecast:
+        raise ValueError("No days with usable temperatures in the weather forecast")
     return forecast
 
 

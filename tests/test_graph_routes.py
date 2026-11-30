@@ -181,3 +181,35 @@ class TravelGraphTests(unittest.TestCase):
         ) as wikipedia:
             self.assertEqual(tools.web_search.invoke({"city": "Lisbon"}), expected)
         wikipedia.assert_called_once_with("Lisbon")
+
+    def test_weather_keeps_complete_temperature_days_when_provider_values_are_null(self):
+        from travel_agent import tools
+
+        location = Mock()
+        location.json.return_value = {"results": [{"latitude": 1, "longitude": 2}]}
+        forecast = Mock()
+        forecast.json.return_value = {"daily": {
+            "time": ["2026-11-30", "2026-12-01"],
+            "temperature_2m_max": [None, 18],
+            "temperature_2m_min": [None, 12],
+            "weather_code": [None, None],
+            "relative_humidity_2m_mean": [None, None],
+            "precipitation_probability_max": [None, None],
+        }}
+        self.weather.side_effect = tools.fetch_weather
+        with patch.object(tools.SESSION, "get", side_effect=[location, forecast]):
+            state = self.ask("Tell me about Paris")
+
+        self.assertEqual(state["errors"], [])
+        self.assertEqual(state["final_response"]["weather_forecast"], [{
+            "date": "2026-12-01",
+            "temperature_c": 15.0,
+            "condition": "Unavailable",
+            "humidity": None,
+            "precipitation_probability": None,
+        }])
+        forecast.json.return_value["daily"]["temperature_2m_max"] = [None, None]
+        with patch.object(tools.SESSION, "get", side_effect=[location, forecast]):
+            state = self.ask("What about the weather next week?")
+        self.assertEqual(state["final_response"]["weather_forecast"], [])
+        self.assertEqual(state["errors"], ["Weather forecast is currently unavailable."])

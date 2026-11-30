@@ -119,7 +119,7 @@ if active_input:
             chart_columns = [
                 column
                 for column in ["temperature_c", "humidity", "precipitation_probability"]
-                if column in forecast
+                if column in forecast and forecast[column].notna().any()
             ]
             chart_data = forecast.set_index("date")[chart_columns]
             st.line_chart(chart_data)

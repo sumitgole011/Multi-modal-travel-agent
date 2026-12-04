@@ -213,3 +213,17 @@ class TravelGraphTests(unittest.TestCase):
             state = self.ask("What about the weather next week?")
         self.assertEqual(state["final_response"]["weather_forecast"], [])
         self.assertEqual(state["errors"], ["Weather forecast is currently unavailable."])
+
+    def test_malformed_image_entries_do_not_break_verified_results(self):
+        image = "https://example.com/lisbon.jpg"
+        self.search.invoke.return_value = {
+            "matched_city": "Lisbon",
+            "sources": [{"snippet": "Lisbon is known for Alfama."}],
+            "image_urls": [None, {"unexpected": image}, f" {image} ", image],
+        }
+        self.weather.return_value = []
+
+        state = self.ask("Tell me about Lisbon")
+
+        self.assertEqual(state["final_response"]["image_urls"], [image])
+        self.assertEqual(self.store.get("Lisbon")["image_urls"], [image])

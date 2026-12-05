@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from unicodedata import category, normalize
 from datetime import date
 from typing import Literal
 
@@ -74,6 +75,13 @@ def get_llm(temperature: float = 0.1) -> ChatGroq:
     )
 
 
+def _destination_characters(text: str) -> str:
+    return "".join(
+        char if category(char)[0] in {"L", "M"} or char in " ,.'’-" else " "
+        for char in normalize("NFC", text)
+    )
+
+
 def _fallback_city(query: str) -> str:
     cleaned = re.sub(
         r"(?i)\b("
@@ -85,7 +93,7 @@ def _fallback_city(query: str) -> str:
         query,
     )
     cleaned = re.sub(r"\b\d+\b", " ", cleaned)
-    cleaned = re.sub(r"[^a-zA-Z\s]", " ", cleaned).strip()
+    cleaned = _destination_characters(cleaned).strip(" ,.-")
     return re.sub(r"\s+", " ", cleaned).title() or "Tokyo"
 
 
@@ -98,7 +106,7 @@ def _sanitize_destination(value: str, original_query: str = "") -> str:
         " ",
         value,
     )
-    destination = re.sub(r"[^a-zA-Z\s,'.-]", " ", destination)
+    destination = _destination_characters(destination)
     destination = re.sub(r"\s+", " ", destination).strip(" ,.-")
     if destination:
         return destination.title()
@@ -387,6 +395,8 @@ def _destination_matches(city: str, matched_city: str, snippets: str, source_url
     matched_norm = normalize_city(matched_city)
     source_norm = normalize_city(source_url.replace("_", " "))
     snippet_norm = normalize_city(snippets[:600])
+    if city_norm and city_norm == matched_norm:
+        return True
     city_tokens = [token for token in city_norm.split() if len(token) > 2]
     if not city_tokens:
         return False

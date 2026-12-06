@@ -109,6 +109,8 @@ def _unique_images(urls: list[str]) -> list[str]:
     seen: set[str] = set()
     unique: list[str] = []
     for url in urls:
+        if not isinstance(url, str):
+            continue
         normalized = url.strip()
         if not normalized or normalized in seen:
             continue

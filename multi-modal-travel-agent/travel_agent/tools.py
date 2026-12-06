@@ -109,18 +109,21 @@ def _tavily_search(city: str) -> dict | None:
     )
     response.raise_for_status()
     data = response.json()
+    results = data.get("results") or []
+    if not results:
+        return None
     return {
         "city": city,
         "matched_city": city,
         "source": "tavily",
-        "source_url": data.get("results", [{}])[0].get("url", ""),
+        "source_url": results[0].get("url", ""),
         "sources": [
             {
                 "title": item.get("title", ""),
                 "url": item.get("url", ""),
                 "snippet": item.get("content", ""),
             }
-            for item in data.get("results", [])
+            for item in results
         ],
         "image_urls": data.get("images", [])[:5],
     }
@@ -209,21 +212,12 @@ def web_search(city: str) -> dict:
     """Search the web for city travel information and image URLs."""
     try:
         tavily = _tavily_search(city)
-        if tavily:
-            return tavily
+    except Exception:
+        tavily = None
+    if tavily:
+        return tavily
+
+    try:
         return _wikipedia_search(city)
-    except Exception as exc:
-        return {
-            "city": city,
-            "matched_city": "",
-            "source": "web_error",
-            "source_url": "",
-            "sources": [
-                {
-                    "title": f"Web search failed for {city}",
-                    "url": "",
-                    "snippet": f"Live web search failed: {exc}",
-                }
-            ],
-            "image_urls": GENERIC_IMAGES,
-        }
+    except Exception:
+        return {"source": "web_error"}

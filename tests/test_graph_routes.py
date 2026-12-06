@@ -152,3 +152,32 @@ class TravelGraphTests(unittest.TestCase):
         self.assertEqual(state["final_response"]["city_summary"], snippet)
         self.assertEqual(self.store.get("Lisbon")["summary"], snippet)
         self.weather.assert_called_once_with("Lisbon")
+
+    def test_search_provider_failure_does_not_cache_a_city_record(self):
+        from requests import Timeout
+        from travel_agent import tools
+
+        self.weather.return_value = []
+        self.search.invoke.side_effect = tools.web_search.invoke
+        with patch.object(tools, "_tavily_search", side_effect=Timeout("Tavily details")), patch.object(
+            tools, "_wikipedia_search", side_effect=Timeout("Wikipedia details")
+        ) as wikipedia:
+            state = self.ask("Tell me about Lisbon")
+
+        self.assertIn("temporarily unavailable", state["final_response"]["city_summary"])
+        self.assertNotIn("details", state["final_response"]["city_summary"])
+        self.assertEqual(state["final_response"]["image_urls"], [])
+        self.assertIsNone(self.store.get("Lisbon"))
+        wikipedia.assert_called_once_with("Lisbon")
+        self.weather.assert_called_once_with("Lisbon")
+
+    def test_tavily_timeout_falls_back_to_wikipedia(self):
+        from requests import Timeout
+        from travel_agent import tools
+
+        expected = {"source": "wikipedia", "matched_city": "Lisbon"}
+        with patch.object(tools, "_tavily_search", side_effect=Timeout), patch.object(
+            tools, "_wikipedia_search", return_value=expected
+        ) as wikipedia:
+            self.assertEqual(tools.web_search.invoke({"city": "Lisbon"}), expected)
+        wikipedia.assert_called_once_with("Lisbon")

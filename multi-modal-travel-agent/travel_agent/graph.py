@@ -263,6 +263,12 @@ def summarize_search_results(state: TravelState) -> TravelState:
         data = json.loads(raw)
     except json.JSONDecodeError:
         data = {}
+    if data.get("source") == "web_error":
+        return {
+            "city_summary": f"Live travel information for {state['city']} is temporarily unavailable.",
+            "image_urls": [],
+        }
+
     snippets = " ".join(source.get("snippet", "") for source in data.get("sources", []))
     source_url = data.get("source_url", "")
     image_urls = _unique_images(data.get("image_urls", []))

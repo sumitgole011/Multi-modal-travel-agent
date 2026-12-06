@@ -227,3 +227,18 @@ class TravelGraphTests(unittest.TestCase):
 
         self.assertEqual(state["final_response"]["image_urls"], [image])
         self.assertEqual(self.store.get("Lisbon")["image_urls"], [image])
+
+    def test_destination_names_keep_accents_and_non_latin_letters(self):
+        self.weather.return_value = []
+        for query, city in (("Tell me about São Paulo", "São Paulo"), ("Tell me about 東京", "東京")):
+            with self.subTest(city=city):
+                self.search.invoke.return_value = {
+                    "matched_city": city,
+                    "sources": [{"snippet": f"Travel information for {city}."}],
+                    "image_urls": [],
+                }
+                state = self.ask(query)
+                self.assertEqual(state["city"], city)
+                self.weather.assert_called_with(city)
+                self.assertIn(f"Travel information for {city}.", state["final_response"]["city_summary"])
+                self.assertIsNotNone(self.store.get(city))

@@ -10,7 +10,7 @@ class WeatherPoint(BaseModel):
     date: str
     temperature_c: float
     condition: str
-    humidity: int
+    humidity: int | None
     precipitation_probability: int | None = None
 
 

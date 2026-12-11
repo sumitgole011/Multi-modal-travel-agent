@@ -10,13 +10,6 @@ from langchain_core.tools import tool
 REQUEST_TIMEOUT = 20
 SESSION = requests.Session()
 
-GENERIC_IMAGES = [
-    "https://images.unsplash.com/photo-1469474968028-56623f02e42e",
-    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee",
-    "https://images.unsplash.com/photo-1501785888041-af3ef285b470",
-]
-
-
 WEATHER_CODES = {
     0: "Clear sky",
     1: "Mainly clear",
@@ -172,7 +165,7 @@ def _wikipedia_search(city: str) -> dict:
                 "snippet": summary.get("extract", ""),
             }
         ],
-        "image_urls": image_urls or GENERIC_IMAGES,
+        "image_urls": image_urls,
     }
 
 

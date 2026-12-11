@@ -242,3 +242,22 @@ class TravelGraphTests(unittest.TestCase):
                 self.weather.assert_called_with(city)
                 self.assertIn(f"Travel information for {city}.", state["final_response"]["city_summary"])
                 self.assertIsNotNone(self.store.get(city))
+
+    def test_wikipedia_result_without_images_leaves_the_gallery_empty(self):
+        from travel_agent import tools
+
+        self.weather.return_value = []
+        self.search.invoke.side_effect = tools.web_search.invoke
+        summary = Mock(ok=True)
+        summary.json.return_value = {
+            "title": "Lisbon",
+            "extract": "Lisbon is the capital of Portugal.",
+        }
+        with patch.dict(os.environ, {"TAVILY_API_KEY": ""}), patch.object(
+            tools.SESSION, "get", return_value=summary
+        ):
+            state = self.ask("Tell me about Lisbon")
+
+        self.assertIn("Lisbon is the capital", state["final_response"]["city_summary"])
+        self.assertEqual(state["final_response"]["image_urls"], [])
+        self.assertEqual(self.store.get("Lisbon")["image_urls"], [])

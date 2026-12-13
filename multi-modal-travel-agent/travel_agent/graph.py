@@ -113,7 +113,9 @@ def _sanitize_destination(value: str, original_query: str = "") -> str:
     return _fallback_city(original_query)
 
 
-def _unique_images(urls: list[str]) -> list[str]:
+def _unique_images(urls: object) -> list[str]:
+    if not isinstance(urls, list):
+        return []
     seen: set[str] = set()
     unique: list[str] = []
     for url in urls:

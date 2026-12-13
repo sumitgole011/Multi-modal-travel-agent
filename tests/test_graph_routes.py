@@ -261,3 +261,36 @@ class TravelGraphTests(unittest.TestCase):
         self.assertIn("Lisbon is the capital", state["final_response"]["city_summary"])
         self.assertEqual(state["final_response"]["image_urls"], [])
         self.assertEqual(self.store.get("Lisbon")["image_urls"], [])
+
+    def test_optional_tavily_image_field_does_not_discard_search_results(self):
+        from travel_agent import tools
+
+        self.weather.return_value = []
+        self.search.invoke.side_effect = tools.web_search.invoke
+        response = Mock()
+        snippet = "Lisbon is the capital of Portugal."
+        response.json.return_value = {
+            "results": [{"title": "Lisbon", "content": snippet, "url": "https://example.com/lisbon"}],
+            "images": None,
+        }
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "offline-test-key"}), patch.object(
+            tools.SESSION, "post", return_value=response
+        ), patch.object(tools, "_wikipedia_search") as wikipedia:
+            state = self.ask("Tell me about Lisbon")
+
+        wikipedia.assert_not_called()
+        self.assertIn(snippet, state["final_response"]["city_summary"])
+        self.assertEqual(state["final_response"]["image_urls"], [])
+
+    def test_malformed_image_collection_does_not_break_verified_results(self):
+        self.weather.return_value = []
+        self.search.invoke.return_value = {
+            "matched_city": "Lisbon",
+            "sources": [{"snippet": "Lisbon is known for Alfama."}],
+            "image_urls": "https://example.com/lisbon.jpg",
+        }
+
+        state = self.ask("Tell me about Lisbon")
+
+        self.assertIn("Lisbon is known for Alfama.", state["final_response"]["city_summary"])
+        self.assertEqual(state["final_response"]["image_urls"], [])

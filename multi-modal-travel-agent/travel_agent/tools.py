@@ -110,6 +110,7 @@ def _tavily_search(city: str) -> dict | None:
     results = data.get("results") or []
     if not results:
         return None
+    images = data.get("images")
     return {
         "city": city,
         "matched_city": city,
@@ -123,7 +124,7 @@ def _tavily_search(city: str) -> dict | None:
             }
             for item in results
         ],
-        "image_urls": data.get("images", [])[:5],
+        "image_urls": images[:5] if isinstance(images, list) else [],
     }
 
 

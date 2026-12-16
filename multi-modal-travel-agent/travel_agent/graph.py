@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from urllib.parse import unquote, urlsplit
 from unicodedata import category, normalize
 from datetime import date
 from typing import Literal
@@ -284,7 +285,7 @@ def summarize_search_results(state: TravelState) -> TravelState:
     snippets = " ".join(source.get("snippet", "") for source in data.get("sources", []))
     source_url = data.get("source_url", "")
     image_urls = _unique_images(data.get("image_urls", []))
-    matched_city = data.get("matched_city") or data.get("city", "")
+    matched_city = data.get("matched_city") or ""
     if not _destination_matches(state["city"], matched_city, snippets, source_url):
         summary = (
             f"I could not verify that the live search result is about {state['city']}. "
@@ -394,21 +395,14 @@ def _looks_like_wrong_place(city: str, record: dict) -> bool:
 
 def _destination_matches(city: str, matched_city: str, snippets: str, source_url: str) -> bool:
     city_norm = normalize_city(city)
-    matched_norm = normalize_city(matched_city)
-    source_norm = normalize_city(source_url.replace("_", " "))
-    snippet_norm = normalize_city(snippets[:600])
-    if city_norm and city_norm == matched_norm:
-        return True
-    city_tokens = [token for token in city_norm.split() if len(token) > 2]
-    if not city_tokens:
+    if not city_norm:
         return False
-    if matched_norm and (city_norm in matched_norm or matched_norm in city_norm):
-        return True
-    if all(token in matched_norm for token in city_tokens):
-        return True
-    if all(token in source_norm for token in city_tokens):
-        return True
-    return all(token in snippet_norm for token in city_tokens)
+    try:
+        source_path = unquote(urlsplit(source_url).path).replace("_", " ").replace("-", " ")
+    except ValueError:
+        source_path = ""
+    pattern = rf"(?<!\w){re.escape(city_norm)}(?!\w)"
+    return any(re.search(pattern, normalize_city(text)) for text in (matched_city, snippets[:600], source_path))
 
 
 def build_graph():

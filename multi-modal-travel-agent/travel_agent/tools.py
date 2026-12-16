@@ -113,7 +113,6 @@ def _tavily_search(city: str) -> dict | None:
     images = data.get("images")
     return {
         "city": city,
-        "matched_city": city,
         "source": "tavily",
         "source_url": results[0].get("url", ""),
         "sources": [

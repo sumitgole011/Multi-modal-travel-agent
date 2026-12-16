@@ -294,3 +294,21 @@ class TravelGraphTests(unittest.TestCase):
 
         self.assertIn("Lisbon is known for Alfama.", state["final_response"]["city_summary"])
         self.assertEqual(state["final_response"]["image_urls"], [])
+
+    def test_search_does_not_treat_partial_words_or_request_echoes_as_city_matches(self):
+        self.weather.return_value = []
+        self.search.invoke.return_value = {
+            "city": "York",
+            "matched_city": "Yorkshire",
+            "source_url": "https://example.com/travel/yorkshire",
+            "sources": [{"snippet": "Yorkshire is a historic county."}],
+        }
+
+        state = self.ask("Tell me about York")
+        self.assertIn("could not verify", state["final_response"]["city_summary"])
+        self.assertIsNone(self.store.get("York"))
+
+        self.search.invoke.return_value.pop("matched_city")
+        state = self.ask("Tell me about York")
+        self.assertIn("could not verify", state["final_response"]["city_summary"])
+        self.assertIsNone(self.store.get("York"))

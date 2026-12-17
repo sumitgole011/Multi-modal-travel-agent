@@ -312,3 +312,21 @@ class TravelGraphTests(unittest.TestCase):
         state = self.ask("Tell me about York")
         self.assertIn("could not verify", state["final_response"]["city_summary"])
         self.assertIsNone(self.store.get("York"))
+
+    def test_search_result_title_can_verify_a_destination_missing_from_its_snippet(self):
+        from travel_agent import tools
+
+        self.weather.return_value = []
+        self.search.invoke.side_effect = tools.web_search.invoke
+        response = Mock()
+        snippet = "Explore the old city walls and visit the cathedral."
+        response.json.return_value = {
+            "results": [{"title": "York visitor guide", "content": snippet, "url": "https://example.com/guide"}],
+        }
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "offline-test-key"}), patch.object(
+            tools.SESSION, "post", return_value=response
+        ):
+            state = self.ask("Tell me about York")
+
+        self.assertIn(snippet, state["final_response"]["city_summary"])
+        self.assertEqual(self.store.get("York")["summary"], snippet)

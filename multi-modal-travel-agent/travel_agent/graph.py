@@ -282,11 +282,13 @@ def summarize_search_results(state: TravelState) -> TravelState:
             "image_urls": [],
         }
 
-    snippets = " ".join(source.get("snippet", "") for source in data.get("sources", []))
+    sources = data.get("sources", [])
+    snippets = " ".join(source.get("snippet", "") for source in sources)
+    titles = [source.get("title", "") for source in sources]
     source_url = data.get("source_url", "")
     image_urls = _unique_images(data.get("image_urls", []))
     matched_city = data.get("matched_city") or ""
-    if not _destination_matches(state["city"], matched_city, snippets, source_url):
+    if not _destination_matches(state["city"], [matched_city, *titles], snippets, source_url):
         summary = (
             f"I could not verify that the live search result is about {state['city']}. "
             "Please try a more specific destination name."
@@ -393,7 +395,7 @@ def _looks_like_wrong_place(city: str, record: dict) -> bool:
     return any(word in first_sentence or word in source_url for word in wrong_entity_words)
 
 
-def _destination_matches(city: str, matched_city: str, snippets: str, source_url: str) -> bool:
+def _destination_matches(city: str, titles: list[str], snippets: str, source_url: str) -> bool:
     city_norm = normalize_city(city)
     if not city_norm:
         return False
@@ -402,7 +404,10 @@ def _destination_matches(city: str, matched_city: str, snippets: str, source_url
     except ValueError:
         source_path = ""
     pattern = rf"(?<!\w){re.escape(city_norm)}(?!\w)"
-    return any(re.search(pattern, normalize_city(text)) for text in (matched_city, snippets[:600], source_path))
+    return any(
+        isinstance(text, str) and re.search(pattern, normalize_city(text))
+        for text in (*titles, snippets[:600], source_path)
+    )
 
 
 def build_graph():

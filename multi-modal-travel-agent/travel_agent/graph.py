@@ -283,6 +283,17 @@ def summarize_search_results(state: TravelState) -> TravelState:
         }
 
     sources = data.get("sources", [])
+    if data.get("source") == "tavily":
+        sources = [
+            source for source in sources
+            if _destination_matches(
+                state["city"], [source.get("title", "")],
+                source.get("snippet", ""), source.get("url", ""),
+            )
+        ]
+        source_url = sources[0].get("url", "") if sources else ""
+        data = {**data, "sources": sources, "source_url": source_url}
+        raw = json.dumps(data)
     snippets = " ".join(source.get("snippet", "") for source in sources)
     titles = [source.get("title", "") for source in sources]
     source_url = data.get("source_url", "")

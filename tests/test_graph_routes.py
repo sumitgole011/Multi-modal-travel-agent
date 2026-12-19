@@ -330,3 +330,25 @@ class TravelGraphTests(unittest.TestCase):
 
         self.assertIn(snippet, state["final_response"]["city_summary"])
         self.assertEqual(self.store.get("York")["summary"], snippet)
+
+    def test_tavily_summary_and_cache_exclude_results_about_other_destinations(self):
+        from travel_agent import tools
+
+        self.weather.return_value = []
+        self.search.invoke.side_effect = tools.web_search.invoke
+        response = Mock()
+        response.json.return_value = {"results": [
+            {"title": "Madrid guide", "content": "Visit the Prado.", "url": "https://example.com/madrid"},
+            {"title": "Lisbon guide", "content": "Walk through Alfama.", "url": "https://example.com/lisbon"},
+        ]}
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "offline-test-key"}), patch.object(
+            tools.SESSION, "post", return_value=response
+        ):
+            state = self.ask("Tell me about Lisbon")
+
+        summary = state["final_response"]["city_summary"]
+        self.assertIn("Walk through Alfama.", summary)
+        self.assertNotIn("Visit the Prado.", summary)
+        record = self.store.get("Lisbon")
+        self.assertEqual(record["summary"], "Walk through Alfama.")
+        self.assertEqual(record["source_url"], "https://example.com/lisbon")

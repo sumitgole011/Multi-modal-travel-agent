@@ -352,3 +352,21 @@ class TravelGraphTests(unittest.TestCase):
         record = self.store.get("Lisbon")
         self.assertEqual(record["summary"], "Walk through Alfama.")
         self.assertEqual(record["source_url"], "https://example.com/lisbon")
+
+    def test_cache_write_failure_does_not_discard_live_search_results(self):
+        snippet = "Lisbon is known for Alfama."
+        self.search.invoke.return_value = {
+            "matched_city": "Lisbon",
+            "sources": [{"snippet": snippet}],
+            "image_urls": [],
+        }
+        self.weather.return_value = []
+        with patch.object(self.store, "upsert", side_effect=OSError("cache unavailable")), self.assertLogs(
+            "travel_agent.graph", level="WARNING"
+        ) as log:
+            state = self.ask("Tell me about Lisbon")
+
+        self.assertIn(snippet, state["final_response"]["city_summary"])
+        self.assertIn("Could not cache travel search result (OSError)", log.output[0])
+        self.assertIsNone(self.store.get("Lisbon"))
+        self.weather.assert_called_once_with("Lisbon")

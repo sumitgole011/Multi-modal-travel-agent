@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from urllib.parse import unquote, urlsplit
@@ -18,6 +19,8 @@ from .models import TravelResponse, TravelState
 from .tools import fetch_weather as get_weather
 from .tools import web_search
 
+
+logger = logging.getLogger(__name__)
 
 STORE = LocalCityStore.build()
 TOOLS = {"web_search": web_search}
@@ -328,7 +331,10 @@ def summarize_search_results(state: TravelState) -> TravelState:
         "source": data.get("source", "web"),
         "source_url": source_url,
     }
-    STORE.upsert(record)
+    try:
+        STORE.upsert(record)
+    except Exception as error:
+        logger.warning("Could not cache travel search result (%s)", type(error).__name__)
     return {"city_summary": summary, "image_urls": image_urls}
 
 

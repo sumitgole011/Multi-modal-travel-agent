@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import re
@@ -8,6 +9,9 @@ from dataclasses import dataclass
 from typing import Any
 
 import requests
+
+
+logger = logging.getLogger(__name__)
 
 
 INITIAL_CITY_RECORDS: dict[str, dict[str, Any]] = {
@@ -132,18 +136,22 @@ class LocalCityStore:
         if self.collection is None:
             return (self.memory_records or {}).get(city_id)
 
-        result = self.collection.get(ids=[city_id], include=["documents", "metadatas"])
-        if not result.get("ids"):
-            return None
-        metadata = (result.get("metadatas") or [{}])[0] or {}
-        documents = result.get("documents") or [""]
-        return {
-            "city": metadata.get("city", city.title()),
-            "summary": documents[0],
-            "image_urls": json.loads(metadata.get("image_urls", "[]")),
-            "source": metadata.get("source", "vector_db"),
-            "source_url": metadata.get("source_url", ""),
-        }
+        try:
+            result = self.collection.get(ids=[city_id], include=["documents", "metadatas"])
+            if not result.get("ids"):
+                return None
+            metadata = (result.get("metadatas") or [{}])[0] or {}
+            documents = result.get("documents") or [""]
+            return {
+                "city": metadata.get("city", city.title()),
+                "summary": documents[0],
+                "image_urls": json.loads(metadata.get("image_urls", "[]")),
+                "source": metadata.get("source", "vector_db"),
+                "source_url": metadata.get("source_url", ""),
+            }
+        except Exception as error:
+            logger.warning("Could not read cached city record (%s)", type(error).__name__)
+            return (self.memory_records or {}).get(city_id)
 
     def upsert(self, record: dict[str, Any]) -> None:
         city = str(record["city"]).strip()

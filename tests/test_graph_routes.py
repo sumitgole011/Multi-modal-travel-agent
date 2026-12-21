@@ -370,3 +370,20 @@ class TravelGraphTests(unittest.TestCase):
         self.assertIn("Could not cache travel search result (OSError)", log.output[0])
         self.assertIsNone(self.store.get("Lisbon"))
         self.weather.assert_called_once_with("Lisbon")
+
+    def test_cache_read_failure_uses_live_search_for_an_uncached_city(self):
+        self.store.collection = Mock()
+        self.store.collection.get.side_effect = OSError("cache unavailable")
+        self.weather.return_value = []
+        self.search.invoke.return_value = {
+            "matched_city": "Lisbon",
+            "sources": [{"snippet": "Lisbon is known for Alfama."}],
+            "image_urls": ["https://example.com/lisbon.jpg"],
+        }
+        with self.assertLogs("travel_agent.data", level="WARNING") as log:
+            state = self.ask("Tell me about Lisbon")
+
+        self.assertEqual(state["route"], "web")
+        self.search.invoke.assert_called_once_with({"city": "Lisbon"})
+        self.assertIn("Lisbon is known for Alfama.", state["final_response"]["city_summary"])
+        self.assertIn("Could not read cached city record (OSError)", log.output[0])

@@ -387,3 +387,14 @@ class TravelGraphTests(unittest.TestCase):
         self.search.invoke.assert_called_once_with({"city": "Lisbon"})
         self.assertIn("Lisbon is known for Alfama.", state["final_response"]["city_summary"])
         self.assertIn("Could not read cached city record (OSError)", log.output[0])
+
+    def test_forecast_for_a_named_city_switches_destinations_but_time_only_keeps_the_city(self):
+        self.weather.return_value = []
+        self.search.invoke.return_value = {}
+        self.ask("Tell me about Paris")
+        self.weather.reset_mock()
+
+        self.assertEqual(self.ask("Forecast for Lisbon")["city"], "Lisbon")
+        self.assertEqual(self.ask("Weather for tomorrow?")["city"], "Lisbon")
+        self.assertEqual(self.ask("Weather in 3 days?")["city"], "Lisbon")
+        self.assertEqual([call.args for call in self.weather.call_args_list], [("Lisbon",)] * 3)

@@ -164,12 +164,19 @@ def parse_request(state: TravelState) -> TravelState:
         previous_city and any(token in lower_query for token in ["next week", "weather", "forecast"])
     )
 
-    explicit_destination = re.search(r"\b(?:weather|forecast)\s+in\s+(.+)", query, re.IGNORECASE)
-    if (refresh_weather_only and not explicit_destination
+    destination_match = re.search(r"\b(?:weather|forecast)\s+(?:in|for)\s+(.+)", query, re.IGNORECASE)
+    destination = destination_match.group(1).strip(" ?.").strip() if destination_match else ""
+    if re.fullmatch(
+        r"today|tomorrow|(?:this|next) (?:week|weekend)|(?:the )?(?:next )?\d+ days?",
+        destination,
+        re.IGNORECASE,
+    ):
+        destination = ""
+    if (refresh_weather_only and not destination
             and not any(city in lower_query for city in known_city_names())):
         return {"city": previous_city, "date_range": query, "refresh_weather_only": True}
 
-    fallback_query = explicit_destination.group(1) if explicit_destination else query
+    fallback_query = destination or query
     try:
         llm = get_llm(temperature=0)
         today = date.today().isoformat()

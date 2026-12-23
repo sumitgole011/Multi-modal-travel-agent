@@ -22,10 +22,7 @@ Assignment implementation for the AI Engineering challenge. It is intentionally 
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-export GROQ_API_KEY="your_groq_key"
-export GROQ_EMBEDDING_MODEL="nomic-embed-text-v1.5"
-# Optional:
-export TAVILY_API_KEY="your_tavily_key"
+cp .env.example .env   # fill in GROQ_API_KEY; TAVILY_API_KEY is optional
 streamlit run app.py
 ```
 
@@ -46,10 +43,10 @@ Chroma uses `GroqEmbeddingFunction`, which calls Groq's OpenAI-compatible embedd
 
 `https://api.groq.com/openai/v1/embeddings`
 
-Set the model with `GROQ_EMBEDDING_MODEL`. If the configured Groq account/model does not support embeddings, the app falls back to a tiny deterministic local embedding so the assignment remains runnable. The LLM itself still uses only Groq Llama 3.3.
+Set the model with `GROQ_EMBEDDING_MODEL` in `.env` (see `.env.example`); `app.py` loads it via python-dotenv. If the configured Groq account/model does not support embeddings, the app falls back to a tiny deterministic local embedding so the assignment remains runnable. The LLM itself still uses only Groq Llama 3.3.
 
 See `graph.png` for the topology.
 
 ## Notes
 
-This is an assignment build, not a production agent. External data tools are mocked on purpose, error handling is concise, and the code favors clarity over infrastructure.
+This is an assignment build, not a production agent. Search and weather call live APIs (Tavily/Wikipedia and Open-Meteo); the offline tests mock those providers and need no API keys. Error handling is concise, and the code favors clarity over infrastructure.

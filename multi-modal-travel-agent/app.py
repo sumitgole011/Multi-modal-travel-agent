@@ -5,7 +5,10 @@ import uuid
 
 import pandas as pd
 import streamlit as st
+from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
+
+load_dotenv()
 
 from travel_agent.graph import get_llm, travel_graph
 

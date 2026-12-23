@@ -8,7 +8,7 @@
 
 **What to inspect:** Conditional routing, tool integrations, vector retrieval, error handling and the UI workflow described below.
 
-**Repository navigation:** The application source is in the `multi-modal-travel-agent/` directory. A root-level ZIP archive is also present; use the source directory rather than treating the ZIP as the canonical code.
+**Repository navigation:** The application source is in the `multi-modal-travel-agent/` directory; that is the canonical code.
 
 **Test coverage:** GitHub Actions runs the repository smoke checks and two offline tests of the compiled LangGraph workflow.
 
@@ -33,8 +33,7 @@ cd multi-modal-travel-agent
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-export GROQ_API_KEY="your_groq_key"
-export GROQ_EMBEDDING_MODEL="nomic-embed-text-v1.5"
+cp .env.example .env   # then fill in GROQ_API_KEY (TAVILY_API_KEY is optional)
 streamlit run app.py
 ```
 
@@ -83,8 +82,9 @@ The project demonstrates how multiple information sources and AI components can 
 | LangGraph | AI workflow orchestration and conditional routing |
 | Streamlit | Interactive user interface |
 | ChromaDB | Vector storage and semantic retrieval |
-| OpenAI | Language-model integration |
-| Grok | Additional AI integration, as configured |
+| Groq (Llama 3.3) | Language-model integration |
+| Tavily / Wikipedia | Web search for unknown cities |
+| Open-Meteo | Weather forecasts (no API key) |
 
 ## 🏗️ How It Works
 
@@ -113,58 +113,7 @@ The application follows a multi-step AI workflow:
 
 ## 📦 Getting Started
 
-### Prerequisites
-
-- Python installed on your system
-- Git
-- API keys for the services configured in the project
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/sumitgole011/multi-modal-travel-agent.git
-cd multi-modal-travel-agent
-```
-
-### 2. Create a Virtual Environment
-
-**macOS / Linux**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-**Windows**
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-### 3. Install Dependencies
-
-If a `requirements.txt` file is available in the application directory:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-
-Set up the API keys required by your configured AI, search, weather, and image services.
-
-Keep credentials in environment variables or a local `.env` file. Never commit API keys to GitHub.
-
-### 5. Launch the Application
-
-From the directory containing the Streamlit entry-point file, run:
-
-```bash
-streamlit run app.py
-```
-
-**Note:** Check the actual application directory, entry-point filename, and configuration requirements in the repository before running these commands.
+Use the exact setup in [Canonical source and exact setup](#canonical-source-and-exact-setup) above: dependencies are pinned in `multi-modal-travel-agent/requirements.txt`, keys go in `multi-modal-travel-agent/.env` (copy `.env.example`), and the app starts with `streamlit run app.py` from that directory. `GROQ_API_KEY` is required for the LLM path; `TAVILY_API_KEY` is optional (Wikipedia fallback) and weather needs no key. The offline tests need no keys at all.
 
 ## 💡 Potential Applications
 

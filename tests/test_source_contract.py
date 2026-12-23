@@ -29,6 +29,27 @@ class SourceChecks(unittest.TestCase):
     def test_dependency_manifest_exists(self):
         self.assertTrue((APP / "requirements.txt").is_file())
 
+    def test_dependencies_are_pinned(self):
+        lines = [
+            line.strip()
+            for line in (APP / "requirements.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        self.assertTrue(lines)
+        for line in lines:
+            with self.subTest(requirement=line):
+                self.assertIn("==", line)
+
+    def test_env_example_documents_every_key_the_code_reads(self):
+        example = (APP / ".env.example").read_text(encoding="utf-8")
+        for key in ("GROQ_API_KEY", "GROQ_EMBEDDING_MODEL", "TAVILY_API_KEY"):
+            with self.subTest(key=key):
+                self.assertIn(key, example)
+
+    def test_app_loads_dotenv(self):
+        source = (APP / "app.py").read_text(encoding="utf-8")
+        self.assertIn("load_dotenv()", source)
+
     def test_workflow_diagram_exists(self):
         self.assertTrue((APP / "graph.png").is_file())
 
